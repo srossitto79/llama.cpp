@@ -1,9 +1,9 @@
 get_filename_component(DEST_DIR "${DEST}" DIRECTORY)
 file(MAKE_DIRECTORY "${DEST_DIR}")
 
-# URL is optional, the default is the ggml-org/models repository
+# URL is optional, the default is the REPO repository on Hugging Face
 if(NOT DEFINED URL)
-    set(URL "https://huggingface.co/ggml-org/models/resolve/main/${NAME}?download=true")
+    set(URL "https://huggingface.co/${REPO}/resolve/main/${NAME}?download=true")
 endif()
 
 if(NOT EXISTS "${DEST}")
