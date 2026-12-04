@@ -3,6 +3,7 @@
 #include "gguf.h"
 
 #include "llama.h"
+#include "common.h"
 #include "jsonl.h"
 #include <nlohmann/json.hpp>
 
@@ -781,22 +782,17 @@ static double evaluate_candidate(const std::string & path, const merge_params & 
     const int32_t n_vocab = llama_vocab_n_tokens(vocab);
     double total_nll = 0.0;
     size_t total_tokens = 0;
+    common_batch batch(context);
     for (const std::string & sample : samples) {
         const std::vector<llama_token> tokens = tokenize_text(vocab, sample);
         for (size_t begin = 0; begin + 1 < tokens.size();) {
             const size_t count = std::min<size_t>(params.context_size, tokens.size() - begin);
-            llama_batch batch = llama_batch_init(count, 0, 1);
-            batch.n_tokens = count;
+            batch.clear();
             for (size_t i = 0; i < count; ++i) {
-                batch.token[i] = tokens[begin + i];
-                batch.pos[i] = i;
-                batch.n_seq_id[i] = 1;
-                batch.seq_id[i][0] = 0;
-                batch.logits[i] = i + 1 < count;
+                batch.add(tokens[begin + i], (llama_pos) i, 0, i + 1 < count);
             }
             llama_memory_clear(llama_get_memory(context), true);
-            if (llama_decode(context, batch) != 0) {
-                llama_batch_free(batch);
+            if (llama_process(context, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
                 llama_free(context);
                 llama_model_free(model);
                 throw std::runtime_error("llama_decode failed during Evo fitness evaluation");
@@ -811,7 +807,6 @@ static double evaluate_candidate(const std::string & path, const merge_params & 
                 total_nll += max_logit + std::log(sum) - logits[tokens[begin + i + 1]];
                 ++total_tokens;
             }
-            llama_batch_free(batch);
             begin += count > 1 ? count - 1 : count;
         }
     }

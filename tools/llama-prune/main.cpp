@@ -908,7 +908,8 @@ void run_hard(const options & opts) {
         loaded_model validation = load_model(validation_opts, &collector, nullptr);
         const llama_vocab * vocab = llama_model_get_vocab(validation.init->model());
         std::vector<llama_token> tokens = common_tokenize(vocab, "Hello", true, true);
-        if (tokens.empty() || llama_decode(validation.context.get(), llama_batch_get_one(tokens.data(), tokens.size())) != 0) {
+        common_batch batch = common_batch_get_one(validation.context.get(), tokens);
+        if (tokens.empty() || llama_process(validation.context.get(), LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
             throw std::runtime_error("hard-pruned model inference smoke test failed");
         }
         if (!opts.dataset.empty()) {

@@ -1467,8 +1467,8 @@ static std::string generate_response(
     // Clear KV cache before each generation (don't carry over previous prompt state)
     llama_memory_clear(llama_get_memory(ctx), true);
     {
-        llama_batch batch = llama_batch_get_one(tokens.data(), (int32_t)tokens.size());
-        if (llama_decode(ctx, batch) != 0) {
+        common_batch batch = common_batch_get_one(ctx, tokens);
+        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
             LOG_ERR("%s: llama_decode failed on prompt\n", __func__);
             return "";
         }
@@ -1529,8 +1529,8 @@ static std::string generate_response(
         output += buf;
 
         // Feed token back for next step
-        llama_batch batch = llama_batch_get_one(&next_token, 1);
-        if (llama_decode(ctx, batch) != 0) break;
+        common_batch batch = common_batch_get_one(ctx, &next_token, 1);
+        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) break;
     }
 
     return output;
